@@ -1,0 +1,687 @@
+
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Express Games</title>
+
+<style>
+  /* by Josuha Hallauer ig ^^ */
+  /* Look: Frutiger Aero - Himmel, Glas, Glanz, Blasen */
+  @font-face{
+    font-family:'Roboto';
+    font-style:normal;
+    font-weight:400 800;
+    font-display:swap;
+    src:url('assets/fonts/roboto-variable.woff2') format('woff2');
+  }
+  :root{
+    --ink:#0b3a66;            /* Text in Glasflächen */
+    --ink-soft:#2c5f8f;
+    --on-sky:#ffffff;         /* Text direkt auf dem Himmel */
+    --sky-glow:0 1px 0 rgba(255,255,255,0.35), 0 2px 4px rgba(0,60,130,0.55), 0 0 20px rgba(120,210,255,0.85);
+    --danger:#e0332a;
+    --rim:rgba(255,255,255,0.85);
+    --glass:linear-gradient(180deg, rgba(255,255,255,0.72), rgba(255,255,255,0.38));
+    --glass-shadow:0 12px 30px rgba(0,60,130,0.28), inset 0 1px 0 #ffffff;
+    --aqua-btn:linear-gradient(180deg, #f4fcff 0%, #cdeeff 48%, #8fd3fb 52%, #bfe8ff 100%);
+    --green-btn:linear-gradient(180deg, #f1ffe0 0%, #c4f08a 46%, #6cc22e 52%, #9adb55 100%);
+    --font:'Segoe UI', 'Roboto', ui-sans-serif, system-ui, sans-serif;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ height:100%; }
+  body{
+    margin:0; background:#4fb6f0; color:var(--ink);
+    font-family:var(--font);
+    overflow:hidden;
+  }
+  .app{ position:relative; width:100vw; height:100dvh; }
+  .screen{
+    position:absolute; inset:0;
+    background:
+      radial-gradient(ellipse 70% 50% at 18% -8%, rgba(255,255,255,0.7), rgba(255,255,255,0) 60%),
+      linear-gradient(180deg, rgba(22,121,207,0.45) 0%, rgba(79,182,240,0.2) 55%, rgba(255,255,255,0.1) 100%),
+      #4fb6f0 url('assets/Game_BG.jpg') center/cover no-repeat;
+    display:none; flex-direction:column; align-items:center;
+    overflow:hidden;
+  }
+  .screen.active{ display:flex; }
+  /* schwebende Glasblasen + Lichtstrahl */
+  .screen::before{
+    content:''; position:absolute; inset:-60px 0; z-index:0; pointer-events:none;
+    background-image:
+      linear-gradient(115deg, transparent 0 28%, rgba(255,255,255,0.16) 28% 36%, transparent 36% 100%),
+      radial-gradient(circle closest-side, rgba(255,255,255,0.10) 0 68%, rgba(255,255,255,0.7) 88%, rgba(255,255,255,0) 100%),
+      radial-gradient(circle closest-side, rgba(255,255,255,0.10) 0 68%, rgba(255,255,255,0.7) 88%, rgba(255,255,255,0) 100%),
+      radial-gradient(circle closest-side, rgba(255,255,255,0.10) 0 68%, rgba(255,255,255,0.7) 88%, rgba(255,255,255,0) 100%),
+      radial-gradient(circle closest-side, rgba(255,255,255,0.10) 0 68%, rgba(255,255,255,0.7) 88%, rgba(255,255,255,0) 100%),
+      radial-gradient(circle closest-side, rgba(255,255,255,0.10) 0 68%, rgba(255,255,255,0.7) 88%, rgba(255,255,255,0) 100%),
+      radial-gradient(circle closest-side, rgba(255,255,255,0.10) 0 68%, rgba(255,255,255,0.7) 88%, rgba(255,255,255,0) 100%),
+      radial-gradient(circle closest-side, rgba(255,255,255,0.10) 0 68%, rgba(255,255,255,0.7) 88%, rgba(255,255,255,0) 100%);
+    background-repeat:no-repeat;
+    background-size:100% 100%, 120px 120px, 60px 60px, 36px 36px, 90px 90px, 50px 50px, 140px 140px, 28px 28px;
+    background-position:0 0, 6% 70%, 14% 30%, 24% 88%, 88% 22%, 80% 60%, 96% 86%, 70% 12%;
+    animation:aero-float 9s ease-in-out infinite alternate;
+  }
+  @keyframes aero-float{
+    from{ transform:translateY(0); }
+    to{ transform:translateY(-40px); }
+  }
+
+  /* ---------- shared bits ---------- */
+  .btn-primary{
+    font:inherit; font-weight:700; letter-spacing:0.02em; cursor:pointer;
+    background:var(--green-btn); color:#14400a; text-shadow:0 1px 0 rgba(255,255,255,0.7);
+    border:1px solid rgba(40,100,20,0.55); border-radius:999px;
+    padding:0.75rem 2.2rem; font-size:1.05rem;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.95), 0 4px 14px rgba(40,120,20,0.35);
+    transition:transform .08s ease, box-shadow .15s ease, filter .15s ease; position:relative; z-index:1;
+  }
+  .btn-primary:hover{ filter:brightness(1.05); box-shadow:inset 0 1px 0 #ffffff, 0 0 18px rgba(140,230,80,0.85); }
+  .btn-primary:active{ transform:translateY(2px); }
+  .btn-primary:focus-visible{ outline:2px solid #ffffff; outline-offset:3px; }
+  .link-btn{
+    font:inherit; background:none; border:none; color:inherit;
+    text-decoration:underline; cursor:pointer; padding:0; position:relative; z-index:1;
+  }
+
+  /* ---------- login ---------- */
+  #screen-login{ justify-content:center; gap:1.8rem; padding:2rem; }
+  #screen-login .logo{
+    margin:0; text-align:center; font-size:clamp(1.6rem,4vw,2.6rem); font-weight:800; color:var(--ink);
+    width:min(58%, 380px); z-index:1; padding:1.1rem 1.4rem; border-radius:22px;
+    background:linear-gradient(180deg, rgba(255,255,255,0.95), rgba(255,255,255,0.7));
+    border:1px solid var(--rim); box-shadow:var(--glass-shadow);
+  }
+  .login-box{
+    z-index:1; border-radius:22px; padding:1.8rem 2.2rem;
+    display:flex; flex-direction:column; gap:0.9rem; width:min(90%, 420px);
+    background:var(--glass);
+    -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+    border:1px solid var(--rim); box-shadow:var(--glass-shadow);
+  }
+  .login-box label{ color:var(--ink); font-weight:700; font-size:0.95rem; }
+  .login-box input{
+    font:inherit; font-size:1.05rem; padding:0.7rem 0.9rem; border-radius:12px;
+    border:1px solid rgba(20,90,160,0.4); background:#ffffff; color:#0b2a4a;
+    box-shadow:inset 0 2px 4px rgba(0,50,110,0.15);
+  }
+  .login-box input:focus-visible{ outline:none; border-color:#3aa8f0; box-shadow:inset 0 2px 4px rgba(0,50,110,0.15), 0 0 0 3px rgba(80,190,255,0.6); }
+
+  /* ---------- game select ---------- */
+  #screen-select{ padding:3.2rem 2rem 2.2rem; gap:1.1rem; justify-content:flex-start; }
+  .select-header{ display:flex; flex-direction:column; align-items:center; gap:0.5rem; z-index:1; width:100%; justify-content:center; }
+  .select-header .games-label{
+    font-family:var(--font); font-weight:800; font-size:3.4rem; letter-spacing:0.06em;
+    text-transform:uppercase; color:var(--on-sky); text-shadow:var(--sky-glow);
+  }
+  .hello{ z-index:1; margin:0; color:var(--on-sky); font-size:1.2rem; text-shadow:var(--sky-glow); }
+  .subhead{ z-index:1; margin:0; font-weight:700; color:var(--on-sky); font-size:2rem; text-shadow:var(--sky-glow); }
+  .game-grid{
+    z-index:1; display:grid; grid-template-columns:repeat(2, 1fr); gap:1rem;
+    width:100%; max-width:760px; flex-shrink:0;
+  }
+  .tile{
+    position:relative; font:inherit;
+    background:var(--glass);
+    -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+    border:1px solid var(--rim); border-radius:18px; cursor:pointer;
+    display:flex; flex-direction:column; overflow:hidden; padding:0; text-align:left;
+    box-shadow:var(--glass-shadow);
+    transition:transform .15s ease, box-shadow .15s ease;
+  }
+  /* Glanz über der oberen Hälfte jeder Kachel */
+  .tile::after{
+    content:''; position:absolute; left:0; right:0; top:0; height:46%; pointer-events:none;
+    background:linear-gradient(180deg, rgba(255,255,255,0.55), rgba(255,255,255,0));
+  }
+  .tile.ready:hover{ transform:translateY(-3px); box-shadow:0 16px 32px rgba(0,60,130,0.35), 0 0 0 3px rgba(120,210,255,0.85), inset 0 1px 0 #ffffff; }
+  .tile.ready:focus-visible{ outline:none; box-shadow:0 0 0 3px #ffffff, 0 0 0 6px rgba(40,150,230,0.8); }
+  .tile:active{ transform:translateY(1px); }
+  .tile.empty{ cursor:default; opacity:0.75; box-shadow:none; background:rgba(255,255,255,0.22); }
+  .tile-thumb{
+    aspect-ratio:16/10; background:#bfe9ff center/cover no-repeat;
+    margin:6px 6px 0; border-radius:12px; box-shadow:inset 0 0 0 1px rgba(0,50,110,0.15);
+    display:flex; align-items:center; justify-content:center; font-size:2rem;
+  }
+  .tile.empty .tile-thumb{ background:repeating-linear-gradient(45deg, rgba(255,255,255,0.35) 0 10px, rgba(255,255,255,0.1) 10px 20px); }
+  .tile-title{ padding:0.4rem 0.5rem 0.5rem; font-size:1.2rem; font-weight:700; color:var(--ink); text-shadow:0 1px 0 rgba(255,255,255,0.8); }
+  .tile-title.muted{ color:var(--ink-soft); font-weight:600; }
+
+  /* ---------- loading ---------- */
+  #screen-loading{ justify-content:center; gap:1.6rem; padding:2rem; }
+  .loading-title{
+    z-index:1; font-size:2.6rem; font-weight:800; color:var(--on-sky); text-shadow:var(--sky-glow);
+    letter-spacing:0.04em; margin:0;
+  }
+  /* Fortschrittsbalken im Stil von Windows 7 */
+  .loading-bar{
+    z-index:1; width:min(70%, 360px); height:18px; border-radius:999px; overflow:hidden;
+    background:linear-gradient(180deg, #f6f6f6, #d9dee3);
+    border:1px solid rgba(60,80,100,0.45); box-shadow:inset 0 1px 3px rgba(0,0,0,0.2), 0 0 0 2px rgba(255,255,255,0.6);
+  }
+  .loading-bar-fill{
+    height:100%; width:30%; border-radius:999px;
+    background:linear-gradient(180deg, #d9ffb8 0%, #8ee05a 45%, #4fb424 55%, #7fd64a 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.8);
+    animation:loadsweep 1.1s ease-in-out infinite;
+  }
+  @keyframes loadsweep{
+    0%{ transform:translateX(-100%); }
+    100%{ transform:translateX(340%); }
+  }
+  .fact-box{
+    z-index:1; color:var(--ink); border-radius:18px;
+    padding:1rem 1.3rem; width:min(80%, 460px);
+    background:var(--glass);
+    -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+    border:1px solid var(--rim); box-shadow:var(--glass-shadow);
+    transition:opacity .25s ease;
+  }
+  .fact-box strong{ display:block; margin-bottom:0.3rem; color:#1679cf; }
+  .fact-box p{ margin:0; font-size:0.95rem; line-height:1.45; }
+
+  /* ---------- game frame ---------- */
+  #screen-game{ padding:0; background:#000; }
+  #screen-game::before{ display:none; }
+  #screen-game iframe{ flex:1; width:100%; border:none; background:#4fb6f0; position:relative; z-index:1; }
+  /* Glas-Kugel wie der Zurück-Knopf aus Windows Vista/7 */
+  .back-btn{
+    position:absolute; top:14px; left:14px; z-index:2; width:44px; height:44px;
+    border-radius:50%; border:1px solid rgba(255,255,255,0.9); color:#ffffff;
+    background:radial-gradient(circle at 50% 22%, rgba(255,255,255,0.95) 0 18%, rgba(255,255,255,0) 46%), radial-gradient(circle at 50% 70%, #6fd0ff 0%, #1679cf 70%, #0b4f9a 100%);
+    box-shadow:0 3px 10px rgba(0,50,110,0.45), inset 0 -2px 6px rgba(0,40,100,0.35);
+    text-shadow:0 1px 2px rgba(0,40,100,0.8);
+    font-size:1.3rem; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center;
+    transition:box-shadow .15s ease;
+  }
+  .back-btn:hover{ box-shadow:0 3px 10px rgba(0,50,110,0.45), 0 0 16px rgba(120,210,255,0.95), inset 0 -2px 6px rgba(0,40,100,0.35); }
+
+  /* ---------- game over ---------- */
+  #screen-gameover{ justify-content:center; gap:1rem; padding:2rem; }
+  /* "Game Over" bzw. "You Win" - groß und mittig über dem Scoreboard */
+  .result-img{
+    z-index:1; display:block; align-self:center;
+    width:min(85%, 560px); max-height:38vh; height:auto; object-fit:contain;
+    filter:drop-shadow(0 8px 18px rgba(0,0,0,0.4));
+  }
+  .scoreboard-title{ z-index:1; margin:0; font-size:1rem; letter-spacing:0.14em; color:var(--on-sky); text-shadow:var(--sky-glow); }
+  #scoreTable{
+    z-index:1; width:min(90%, 380px); border-collapse:separate; border-spacing:0; border-radius:16px; overflow:hidden;
+    background:rgba(255,255,255,0.75);
+    -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+    border:1px solid var(--rim); box-shadow:var(--glass-shadow);
+  }
+  #scoreTable th, #scoreTable td{ padding:0.45rem 0.7rem; font-size:0.92rem; color:var(--ink); text-align:left; }
+  #scoreTable thead th{ background:var(--aqua-btn); text-shadow:0 1px 0 rgba(255,255,255,0.8); border-bottom:1px solid rgba(20,90,160,0.35); }
+  #scoreTable tbody tr:nth-child(even){ background:rgba(200,235,255,0.45); }
+  #scoreTable tbody tr.new-entry{ background:linear-gradient(180deg, #ecffd9, #c4f08a); font-weight:700; }
+
+  /* ---------- geheime Statistik ---------- */
+  #screen-stats{ padding:2.2rem 1.5rem; gap:1rem; justify-content:flex-start; overflow-y:auto; }
+  .stats-title{ z-index:1; margin:0; font-size:2.2rem; font-weight:800; letter-spacing:0.06em; color:var(--on-sky); text-shadow:var(--sky-glow); }
+  .stats-kpis{ z-index:1; display:grid; grid-template-columns:repeat(4, 1fr); gap:0.8rem; width:100%; max-width:960px; flex-shrink:0; }
+  .stats-kpi, .stats-card{
+    background:rgba(255,255,255,0.78);
+    -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+    border:1px solid var(--rim); border-radius:16px; box-shadow:var(--glass-shadow); color:var(--ink);
+  }
+  .stats-kpi{ padding:0.8rem 1rem; }
+  .stats-kpi b{ display:block; font-size:1.8rem; line-height:1.2; }
+  .stats-kpi span{ font-size:0.85rem; color:var(--ink-soft); }
+  .stats-card{ z-index:1; width:100%; max-width:960px; padding:0.9rem 1rem; flex-shrink:0; overflow-x:auto; }
+  .stats-card h3{ margin:0 0 0.6rem; font-size:1.05rem; }
+  .stats-table{ width:100%; border-collapse:collapse; font-size:0.88rem; font-variant-numeric:tabular-nums; }
+  .stats-table th, .stats-table td{ padding:0.38rem 0.6rem; text-align:right; white-space:nowrap; border-bottom:1px solid rgba(20,90,160,0.15); }
+  .stats-table th:first-child, .stats-table td:first-child{ text-align:left; }
+  .stats-table thead th{ background:var(--aqua-btn); text-shadow:0 1px 0 rgba(255,255,255,0.8); }
+  .stats-table td.left{ text-align:left; }
+  .stats-empty{ margin:0; color:var(--ink-soft); font-size:0.9rem; }
+  .stats-actions{ z-index:1; display:flex; flex-wrap:wrap; gap:0.6rem; justify-content:center; flex-shrink:0; padding-bottom:1rem; }
+  .btn-primary.btn-danger{
+    background:linear-gradient(180deg, #fff0ee 0%, #ffbab3 46%, #e0332a 52%, #f0675f 100%);
+    color:#4a0905; border-color:rgba(140,20,10,0.55);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.95), 0 4px 14px rgba(160,30,20,0.35);
+  }
+  .btn-primary.btn-danger:hover{ box-shadow:inset 0 1px 0 #ffffff, 0 0 18px rgba(255,110,90,0.85); }
+  @media (max-width:640px){
+    .stats-kpis{ grid-template-columns:repeat(2, 1fr); }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .screen::before, .loading-bar-fill{ animation:none; }
+  }
+  .wip-watermark{
+    position:fixed; bottom:8px; right:20px; z-index:9999;
+    font-size:clamp(2.5rem, 8vw, 5rem); font-weight:900; color:#ff2d2d;
+    opacity:0.55; letter-spacing:0.05em; pointer-events:none; user-select:none;
+    text-shadow:2px 2px 0 rgba(0,0,0,0.25);
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ============ 1) LOGIN ============ -->
+  <section id="screen-login" class="screen active">
+    <h1 class="logo">Express Games</h1>
+    <div class="login-box">
+      <label for="playerName">Gib deinen Namen ein:</label>
+      <input id="playerName" type="text" maxlength="20" autocomplete="off" placeholder="Dein Name">
+      <button id="btnLogin" class="btn-primary">Los geht's</button>
+    </div>
+  </section>
+
+  <!-- ============ 2) GAME SELECT ============ -->
+  <section id="screen-select" class="screen">
+    <div class="select-header">
+      <span class="games-label">Games</span>
+    </div>
+    <p class="hello">Hallo, <strong id="helloName"></strong>! · <button id="btnLogout" class="link-btn">anderer Name</button></p>
+    <p class="subhead">Wähle dein Spiel</p>
+    <div id="gameGrid" class="game-grid"></div>
+  </section>
+
+  <!-- ============ 3) LOADING ============ -->
+  <section id="screen-loading" class="screen">
+    <h1 class="loading-title">Loading</h1>
+    <div class="loading-bar"><div class="loading-bar-fill"></div></div>
+    <div class="fact-box">
+      <strong>Wusstest du…</strong>
+      <p id="factText"></p>
+    </div>
+  </section>
+
+  <!-- ============ 4) GAME ============ -->
+  <section id="screen-game" class="screen">
+    <button id="btnBack" class="back-btn" aria-label="Zurück zur Auswahl">←</button>
+    <iframe id="gameFrame" title="Spiel"></iframe>
+  </section>
+
+  <!-- ============ 5) GAME OVER / SCOREBOARD ============ -->
+  <section id="screen-gameover" class="screen">
+    <img id="resultImg" class="result-img" src="assets/Gayme_Over.png" alt="Game Over">
+    <h2 class="scoreboard-title">SCOREBOARD</h2>
+    <table id="scoreTable">
+      <thead><tr><th>#</th><th>Name</th><th>Punkte</th></tr></thead>
+      <tbody id="scoreTableBody"></tbody>
+    </table>
+    <button id="btnNewGame" class="btn-primary">Neues Spiel</button>
+  </section>
+
+  <!-- ============ 6) GEHEIME STATISTIK (5x schnell auf "Games" klicken) ============ -->
+  <section id="screen-stats" class="screen">
+    <h2 class="stats-title">STATISTIK</h2>
+    <p class="hello" id="statsSince"></p>
+    <div id="statsKpis" class="stats-kpis"></div>
+    <div class="stats-card"><h3>Pro Spiel</h3><div id="statsGames"></div></div>
+    <div class="stats-card"><h3>Pro Tag</h3><div id="statsDays"></div></div>
+    <div class="stats-card"><h3>Letzte 25 Runden</h3><div id="statsLog"></div></div>
+    <div class="stats-actions">
+      <button id="btnStatsExport" class="btn-primary">CSV exportieren</button>
+      <button id="btnStatsReset" class="btn-primary btn-danger">Statistik zurücksetzen</button>
+      <button id="btnScoresReset" class="btn-primary btn-danger">Scoreboard zurücksetzen</button>
+      <button id="btnStatsBack" class="btn-primary">Zurück</button>
+    </div>
+  </section>
+
+  <div class="wip-watermark" id="betaTag">BETA</div>
+</div>
+
+<script>
+/* BETA-Hinweis unten rechts: true = anzeigen, false = ausblenden */
+const BETA_TAG = false;
+if (!BETA_TAG) document.getElementById('betaTag').style.display = 'none';
+
+/* =========================================================================
+   SPIELE-REGISTRIERUNG
+   Um ein neues Spiel einzubinden: HTML-Datei in den Ordner "games/" legen
+   und hier einen Eintrag ergänzen. Mehr ist nicht nötig - der Launcher
+   erledigt Kachel, Laden, Zurück-Knopf und Bestenliste automatisch.
+
+   id:    eindeutiger Kurzname (auch für die Bestenliste / Speicherung)
+   title: Anzeigename auf der Kachel
+   file:  Pfad zur HTML-Datei relativ zu dieser index.html
+   thumb: (optional) Pfad zu einem Vorschaubild für die Kachel
+   -------------------------------------------------------------------------
+   Damit die Punkte-/Bestenliste automatisch befüllt wird, muss das Spiel
+   am Ende (Sieg oder Niederlage) folgendes an das Elternfenster senden:
+
+     window.parent.postMessage({
+       type: 'games:gameover',
+       game: '<gleiche id wie unten>',
+       score: <zahl>,
+       won: true/false
+     }, '*');
+
+   Tut ein Spiel das nicht, funktioniert es trotzdem (einfach einbetten),
+   nur die Bestenliste bleibt dann leer.
+   ========================================================================= */
+const GAMES = [
+  { id: 'fenster-express', title: 'Window Run', file: 'games/fenster-express.html', thumb: 'assets/thumbs/fenster-express.png' },
+  { id: 'elektro-express', title: 'Volt Rush', file: 'games/elektro-express.html', thumb: 'assets/thumbs/elektro-express.png' },
+  { id: 'akten-express', title: 'Office Storm', file: 'games/akten-express.html', thumb: 'assets/thumbs/akten-express.png' },
+  { id: 'granulat-express', title: 'Pellet Panic', file: 'games/granulat-express.html', thumb: 'assets/thumbs/granulat-express.png' },
+  { id: 'reparatur-express', title: 'Factory Frenzy', file: 'games/reparatur-express.html', thumb: 'assets/thumbs/reparatur-express.png' },
+  { id: 'werkzeug-express', title: 'Tool Mania', file: 'games/werkzeug-express.html', thumb: 'assets/thumbs/werkzeug-express.png' },
+  { id: 'viren-express', title: 'Infection', file: 'games/viren-express.html', thumb: 'assets/thumbs/viren-express.png' },
+  { id: 'lager-express', title: 'Warehouse Master', file: 'games/lager-express.html', thumb: 'assets/thumbs/lager-express.png' },
+
+  // Weitere Spiele einfach hier ergänzen, z. B.:
+  // { id: 'mein-spiel', title: 'Mein Spiel', file: 'games/mein-spiel.html', thumb: 'assets/thumbs/mein-spiel.png' },
+];
+const GRID_MIN_SLOTS = 8; // Anzahl Kacheln im Raster (leere Plätze = "Bald verfügbar")
+const LOADING_MS = 3200;  // wie lange der Loading-Screen mindestens gezeigt wird
+
+const FACTS = [
+  '...dass das erste kommerzielle Videospiel 1971 erschienen ist?',
+  '...dass Gabelstapler schon in den 1920er-Jahren in Lagerhallen im Einsatz waren?',
+  '...dass Doppelverglasung die Wärme deutlich besser im Haus hält als eine einzelne Glasscheibe?',
+  '...dass Kunststoff gut recycelt werden kann, wenn er sortenrein gesammelt wird?',
+  '...dass ein Computervirus seinen Namen bekam, weil er sich wie ein biologisches Virus verbreitet?',
+  '...dass Kabelfarben genormt sind, damit man auf einen Blick sieht, welcher Leiter wofür da ist?',
+  '...dass ein Bauplan früher per Lichtpause kopiert wurde und deshalb "Blaupause" heißt?',
+  '...dass kurze Pausen beim Lernen helfen, sich Dinge besser zu merken?',
+  '...dass Teamarbeit oft schneller zum Ziel führt als Einzelkämpfe?',
+  '...dass Puzzle-Spiele das räumliche Vorstellungsvermögen trainieren können?',
+  '...dass gute Ordnung im Lager viel Zeit beim Suchen spart?',
+  '...dass Strategiespiele dir helfen können, vorauszuplanen und Entscheidungen schneller zu treffen? Deswegen teste doch gerne unser selbstgebautes Spiel!',
+  '...dass Games beim Lernen motivieren können, weil Fortschritte direkt sichtbar werden? Deswegen teste doch gerne unser selbstgebautes Spiel!',
+];
+
+const LS_NAME = 'expressgames_playerName';
+const LS_SCORES_PREFIX = 'expressgames_scores_';
+
+let currentGameId = null;
+let currentPlayerName = 'Spieler';
+
+const screens = {};
+document.querySelectorAll('.screen').forEach(s => screens[s.id] = s);
+function showScreen(id){
+  Object.values(screens).forEach(s => s.classList.remove('active'));
+  screens['screen-' + id].classList.add('active');
+}
+
+/* ---------- Login ---------- */
+const nameInput = document.getElementById('playerName');
+const savedName = localStorage.getItem(LS_NAME);
+if (savedName) nameInput.value = savedName;
+
+function doLogin(){
+  const name = nameInput.value.trim() || 'Spieler';
+  currentPlayerName = name;
+  localStorage.setItem(LS_NAME, name);
+  document.getElementById('helloName').textContent = name;
+  renderGrid();
+  showScreen('select');
+}
+document.getElementById('btnLogin').addEventListener('click', doLogin);
+nameInput.addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+
+document.getElementById('btnLogout').addEventListener('click', () => {
+  showScreen('login');
+  nameInput.focus();
+  nameInput.select();
+});
+//Joshua: Wenn du dir das Gerade anschauen musst, mein Beileid, ich hab selbst den überblick verloren, den Großteil des Codes hat Claude Geschrieben, während ich schon im Nächsten Projekt drinhing TwT
+// ich meine nicht nur die Index, ich meine Dieses gesamete Projekt qwq
+/* ---------- Spieleauswahl ---------- */
+function renderGrid(){
+  const grid = document.getElementById('gameGrid');
+  grid.innerHTML = '';
+  const slots = Math.max(GRID_MIN_SLOTS, GAMES.length);
+  for (let i = 0; i < slots; i++){
+    const game = GAMES[i];
+    if (game){
+      const btn = document.createElement('button');
+      btn.className = 'tile ready';
+      btn.innerHTML = `
+        <div class="tile-thumb" style="${game.thumb ? `background-image:url('${game.thumb}')` : ''}">${game.thumb ? '' : '🎮'}</div>
+        <div class="tile-title">${game.title}</div>`;
+      btn.addEventListener('click', () => openGame(game));
+      grid.appendChild(btn);
+    } else {
+      const div = document.createElement('div');
+      div.className = 'tile empty';
+      div.innerHTML = `<div class="tile-thumb">🦎</div><div class="tile-title muted">Bald verfügbar</div>`;
+      grid.appendChild(div);
+    }
+  }
+}
+
+/* ---------- Loading -> Spiel ---------- */
+function pickFact(){
+  const el = document.getElementById('factText');
+  el.textContent = FACTS[Math.floor(Math.random() * FACTS.length)];
+  el.style.opacity = 1;
+}
+
+function openGame(game){
+  currentGameId = game.id;
+  pickFact(); // sofort anzeigen, ein Fact pro Ladescreen
+  statsStartRound(game.id, currentPlayerName);
+  showScreen('loading');
+
+  const frame = document.getElementById('gameFrame');
+  frame.onload = () => frame.focus();
+  frame.src = game.file + (BETA_TAG ? '' : '?beta=0'); // BETA-Hinweis im Spiel mitschalten
+
+  setTimeout(() => {
+    showScreen('game');
+    frame.focus();
+  }, LOADING_MS);
+}
+
+document.getElementById('btnBack').addEventListener('click', () => {
+  statsEndRound('abgebrochen');
+  document.getElementById('gameFrame').src = 'about:blank';
+  showScreen('select');
+});
+
+/* ---------- Ergebnis vom Spiel entgegennehmen ---------- */
+window.addEventListener('message', (e) => {
+  const d = e.data;
+  if (!d || d.type !== 'games:gameover' || d.game !== currentGameId) return;
+  const entry = saveScore(currentGameId, currentPlayerName, d.score);
+  statsEndRound(d.won ? 'gewonnen' : 'verloren', d.score);
+  const resultImg = document.getElementById('resultImg');
+  resultImg.src = d.won ? 'assets/You%20Win.png' : 'assets/Gayme_Over.png';
+  resultImg.alt = d.won ? 'You Win' : 'Game Over';
+  renderScoreboard(currentGameId, entry);
+  showScreen('gameover');
+});
+
+function saveScore(gameId, name, score){
+  const key = LS_SCORES_PREFIX + gameId;
+  const list = JSON.parse(localStorage.getItem(key) || '[]');
+  const entry = { name, score: Number(score) || 0, ts: Date.now() };
+  list.push(entry);
+  list.sort((a, b) => b.score - a.score);
+  localStorage.setItem(key, JSON.stringify(list.slice(0, 10)));
+  return entry;
+}
+
+function renderScoreboard(gameId, newEntry){
+  const key = LS_SCORES_PREFIX + gameId;
+  const list = JSON.parse(localStorage.getItem(key) || '[]');
+  const body = document.getElementById('scoreTableBody');
+  body.innerHTML = '';
+  list.forEach((entry, i) => {
+    const tr = document.createElement('tr');
+    if (newEntry && entry.ts === newEntry.ts) tr.className = 'new-entry';
+    tr.innerHTML = `<td>${i + 1}</td><td>${entry.name}</td><td>${entry.score}</td>`;
+    body.appendChild(tr);
+  });
+}
+
+document.getElementById('btnNewGame').addEventListener('click', () => {
+  document.getElementById('gameFrame').src = 'about:blank';
+  showScreen('login');
+  nameInput.focus();
+  nameInput.select();
+});
+
+/* ---------- Statistik ----------
+   Jede Runde wird im localStorage dieses Geräts protokolliert (Spieler, Spiel,
+   Start/Ende, Ergebnis, Punkte). Geheimer Zugang: 5x schnell auf "Games" klicken. */
+const LS_STATS = 'expressgames_stats';
+const STATS_MAX_ROUNDS = 10000; // ältere Runden fallen raus, damit der Speicher nicht vollläuft
+let currentRoundStart = null;
+
+function loadStats(){
+  try {
+    const s = JSON.parse(localStorage.getItem(LS_STATS));
+    if (s && Array.isArray(s.rounds)) return s;
+  } catch (e) {}
+  return { since: Date.now(), rounds: [] };
+}
+function saveStats(s){
+  if (s.rounds.length > STATS_MAX_ROUNDS) s.rounds = s.rounds.slice(-STATS_MAX_ROUNDS);
+  try { localStorage.setItem(LS_STATS, JSON.stringify(s)); } catch (e) {}
+}
+function statsStartRound(gameId, name){
+  if (currentRoundStart) statsEndRound('abgebrochen');
+  const s = loadStats();
+  currentRoundStart = Date.now();
+  s.rounds.push({ game: gameId, name, start: currentRoundStart, end: null, result: null, score: null });
+  saveStats(s);
+}
+function statsEndRound(result, score){
+  if (!currentRoundStart) return;
+  const s = loadStats();
+  const r = s.rounds.find(r => r.start === currentRoundStart && !r.end);
+  if (r){
+    r.end = Date.now();
+    r.result = result;
+    r.score = score == null ? null : (Number(score) || 0);
+    saveStats(s);
+  }
+  currentRoundStart = null;
+}
+
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const gameTitle = id => (GAMES.find(g => g.id === id) || { title: id }).title;
+const roundResult = r => r.result || 'abgebrochen'; // nie beendete Runden (Seite neu geladen) zählen als abgebrochen
+const roundMs = r => r.end ? r.end - r.start : 0;
+const fmtDur = ms => { if (!ms) return '–'; const s = Math.round(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const fmtTotal = ms => { const m = Math.round(ms / 60000); return m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min'; };
+const fmtDateTime = ts => new Date(ts).toLocaleString('de-DE', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' });
+const dayKey = ts => { const d = new Date(ts); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const fmtDay = key => key.split('-').reverse().join('.');
+
+function statsTable(head, rows){
+  if (!rows.length) return '<p class="stats-empty">Noch keine Daten.</p>';
+  return `<table class="stats-table"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead>`
+    + `<tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
+
+function renderStats(){
+  const { since, rounds } = loadStats();
+  const finished = rounds.filter(r => r.result === 'gewonnen' || r.result === 'verloren');
+  const players = new Set(rounds.map(r => String(r.name).toLowerCase()));
+  const totalMs = rounds.reduce((a, r) => a + roundMs(r), 0);
+
+  document.getElementById('statsSince').textContent = `Erfasst auf diesem Gerät seit ${fmtDateTime(since)}`;
+  document.getElementById('statsKpis').innerHTML = [
+    [rounds.length, 'Runden gestartet'],
+    [finished.length, 'Runden zu Ende gespielt'],
+    [players.size, 'verschiedene Spieler'],
+    [fmtTotal(totalMs), 'Spielzeit gesamt'],
+  ].map(([v, l]) => `<div class="stats-kpi"><b>${v}</b><span>${l}</span></div>`).join('');
+
+  // pro Spiel (auch Spiele ohne Runden, damit man sieht was nie gespielt wird)
+  const ids = [...new Set([...GAMES.map(g => g.id), ...rounds.map(r => r.game)])];
+  const perGame = ids.map(id => {
+    const rs = rounds.filter(r => r.game === id);
+    const done = rs.filter(r => r.result === 'gewonnen' || r.result === 'verloren');
+    const scores = done.map(r => r.score || 0);
+    return {
+      id, starts: rs.length,
+      won: rs.filter(r => r.result === 'gewonnen').length,
+      lost: rs.filter(r => r.result === 'verloren').length,
+      aborted: rs.filter(r => roundResult(r) === 'abgebrochen').length,
+      avg: scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null,
+      best: scores.length ? Math.max(...scores) : null,
+      avgMs: rs.length ? rs.reduce((a, r) => a + roundMs(r), 0) / rs.filter(r => r.end).length : 0,
+    };
+  }).sort((a, b) => b.starts - a.starts);
+  document.getElementById('statsGames').innerHTML = statsTable(
+    ['Spiel', 'Gestartet', 'Gewonnen', 'Verloren', 'Abgebrochen', 'Ø Punkte', 'Bestwert', 'Ø Dauer'],
+    perGame.map(g => [esc(gameTitle(g.id)), g.starts, g.won, g.lost, g.aborted, g.avg ?? '–', g.best ?? '–', fmtDur(g.avgMs)])
+  );
+
+  // pro Tag, neueste zuerst
+  const days = {};
+  rounds.forEach(r => {
+    const d = days[dayKey(r.start)] ||= { rounds: 0, players: new Set(), ms: 0 };
+    d.rounds++; d.players.add(String(r.name).toLowerCase()); d.ms += roundMs(r);
+  });
+  document.getElementById('statsDays').innerHTML = statsTable(
+    ['Datum', 'Runden', 'Spieler', 'Spielzeit'],
+    Object.keys(days).sort().reverse().map(k => [fmtDay(k), days[k].rounds, days[k].players.size, fmtTotal(days[k].ms)])
+  );
+
+  // letzte Runden
+  document.getElementById('statsLog').innerHTML = statsTable(
+    ['Zeit', 'Spieler', 'Spiel', 'Ergebnis', 'Punkte', 'Dauer'],
+    rounds.slice(-25).reverse().map(r => [fmtDateTime(r.start), esc(r.name), esc(gameTitle(r.game)), roundResult(r), r.score ?? '–', fmtDur(roundMs(r))])
+  );
+}
+
+function exportStatsCsv(){
+  const { rounds } = loadStats();
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const lines = [['Start', 'Ende', 'Spieler', 'Spiel', 'Ergebnis', 'Punkte', 'Dauer (s)'].map(q).join(';')];
+  rounds.forEach(r => lines.push([
+    fmtDateTime(r.start), r.end ? fmtDateTime(r.end) : '', r.name, gameTitle(r.game),
+    roundResult(r), r.score ?? '', r.end ? Math.round(roundMs(r) / 1000) : '',
+  ].map(q).join(';')));
+  // BOM + Semikolon, damit Excel (deutsch) Umlaute und Spalten direkt richtig erkennt
+  const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `express-games-statistik-${dayKey(Date.now())}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+// geheimer Zugang: 5 Klicks auf "Games", jeweils höchstens 1,5 s Abstand
+let secretClicks = 0, secretTimer = null;
+document.querySelector('.select-header .games-label').addEventListener('click', () => {
+  secretClicks++;
+  clearTimeout(secretTimer);
+  secretTimer = setTimeout(() => secretClicks = 0, 1500);
+  if (secretClicks >= 5){
+    secretClicks = 0;
+    renderStats();
+    showScreen('stats');
+  }
+});
+
+document.getElementById('btnStatsExport').addEventListener('click', exportStatsCsv);
+function clearScoreboards(){
+  for (let i = localStorage.length - 1; i >= 0; i--){
+    const k = localStorage.key(i);
+    if (k && k.startsWith(LS_SCORES_PREFIX)) localStorage.removeItem(k);
+  }
+  document.getElementById('scoreTableBody').innerHTML = '';
+}
+// setzt Statistik UND die Scoreboards am Spielende zurück
+document.getElementById('btnStatsReset').addEventListener('click', () => {
+  if (!confirm('Gesamte Statistik UND alle Scoreboards wirklich löschen? Tipp: vorher als CSV exportieren.')) return;
+  localStorage.removeItem(LS_STATS);
+  clearScoreboards();
+  renderStats();
+  alert('Statistik und Scoreboards wurden zurückgesetzt.');
+});
+document.getElementById('btnScoresReset').addEventListener('click', () => {
+  if (!confirm('Scoreboards aller Spiele wirklich löschen?')) return;
+  clearScoreboards();
+  alert('Scoreboards wurden zurückgesetzt.');
+});
+document.getElementById('btnStatsBack').addEventListener('click', () => showScreen('select'));
+</script>
+</body>
+</html>

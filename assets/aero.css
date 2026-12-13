@@ -1,0 +1,103 @@
+/* Frutiger-Aero-Look für den Rahmen um jedes Spiel (Titel, Buttons, Gehäuse, Tastenhinweise).
+   Wird in jedem Spiel NACH dessen eigenem <style> geladen und überschreibt dort die Grundstyles.
+   Die Grafik im Canvas selbst bleibt unverändert. */
+:root{
+  --aero-ink:#0b3a66;
+  --aero-rim:rgba(255,255,255,0.85);
+  --aero-sky-glow:0 1px 0 rgba(255,255,255,0.35), 0 2px 4px rgba(0,60,130,0.55), 0 0 20px rgba(120,210,255,0.85);
+  --aero-glass-shadow:0 12px 30px rgba(0,60,130,0.28), inset 0 1px 0 #ffffff;
+  --aero-font:'Segoe UI', 'Roboto', ui-sans-serif, system-ui, sans-serif;
+}
+
+body{
+  color:var(--aero-ink);
+  font-family:var(--aero-font);
+  /* Game_BG.jpg mit hellblauem Aero-Schleier und Lichtschein (Pfad relativ zu dieser CSS-Datei) */
+  background:
+    radial-gradient(ellipse 70% 50% at 18% -8%, rgba(255,255,255,0.7), rgba(255,255,255,0) 60%) fixed,
+    linear-gradient(180deg, rgba(22,121,207,0.45) 0%, rgba(79,182,240,0.2) 55%, rgba(255,255,255,0.1) 100%) fixed,
+    #4fb6f0 url('Game_BG.jpg') center/cover no-repeat fixed;
+}
+/* schwebende Glasblasen + Lichtstrahl hinter allem */
+body::before{
+  content:''; position:fixed; inset:-60px 0; z-index:-1; pointer-events:none;
+  background-image:
+    linear-gradient(115deg, transparent 0 28%, rgba(255,255,255,0.16) 28% 36%, transparent 36% 100%),
+    radial-gradient(circle closest-side, rgba(255,255,255,0.10) 0 68%, rgba(255,255,255,0.7) 88%, rgba(255,255,255,0) 100%),
+    radial-gradient(circle closest-side, rgba(255,255,255,0.10) 0 68%, rgba(255,255,255,0.7) 88%, rgba(255,255,255,0) 100%),
+    radial-gradient(circle closest-side, rgba(255,255,255,0.10) 0 68%, rgba(255,255,255,0.7) 88%, rgba(255,255,255,0) 100%),
+    radial-gradient(circle closest-side, rgba(255,255,255,0.10) 0 68%, rgba(255,255,255,0.7) 88%, rgba(255,255,255,0) 100%),
+    radial-gradient(circle closest-side, rgba(255,255,255,0.10) 0 68%, rgba(255,255,255,0.7) 88%, rgba(255,255,255,0) 100%),
+    radial-gradient(circle closest-side, rgba(255,255,255,0.10) 0 68%, rgba(255,255,255,0.7) 88%, rgba(255,255,255,0) 100%);
+  background-repeat:no-repeat;
+  background-size:100% 100%, 120px 120px, 60px 60px, 90px 90px, 50px 50px, 140px 140px, 28px 28px;
+  background-position:0 0, 4% 72%, 10% 24%, 92% 20%, 86% 58%, 97% 88%, 74% 10%;
+  animation:aero-float 9s ease-in-out infinite alternate;
+}
+@keyframes aero-float{
+  from{ transform:translateY(0); }
+  to{ transform:translateY(-40px); }
+}
+
+.marquee{
+  font-family:var(--aero-font); font-weight:800; letter-spacing:0.08em;
+  color:#ffffff; text-shadow:var(--aero-sky-glow);
+}
+.subtitle{
+  color:var(--aero-ink);
+  padding:0.8rem 1.2rem; border-radius:16px;
+  background:linear-gradient(180deg, rgba(255,255,255,0.72), rgba(255,255,255,0.4));
+  -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+  border:1px solid var(--aero-rim); box-shadow:var(--aero-glass-shadow);
+}
+
+/* Glanz-Pillen-Buttons (Aqua), aktive Auswahl in Grün */
+.chip-btn{
+  font-family:var(--aero-font); color:var(--aero-ink); text-shadow:0 1px 0 rgba(255,255,255,0.8);
+  background:linear-gradient(180deg, #f4fcff 0%, #cdeeff 48%, #8fd3fb 52%, #bfe8ff 100%);
+  border:1px solid rgba(20,90,160,0.45); border-radius:999px; padding:0.5rem 1rem;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.95), 0 2px 6px rgba(0,70,140,0.25);
+  transition:filter .15s ease, box-shadow .15s ease;
+}
+.chip-btn:hover{ filter:brightness(1.05); box-shadow:inset 0 1px 0 #ffffff, 0 0 12px rgba(80,190,255,0.8); }
+.chip-btn:focus-visible{ outline:2px solid #ffffff; outline-offset:2px; }
+.chip-btn.active{
+  color:#14400a;
+  background:linear-gradient(180deg, #f1ffe0 0%, #c4f08a 46%, #6cc22e 52%, #9adb55 100%);
+  border-color:rgba(40,100,20,0.55);
+}
+.chip-btn.action{ border-color:rgba(20,90,160,0.45); }
+.divider{ background:#ffffff; opacity:0.7; }
+
+/* Gehäuse aus Glas */
+.cabinet{
+  background:linear-gradient(180deg, rgba(255,255,255,0.6), rgba(255,255,255,0.25));
+  -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+  border:1px solid var(--aero-rim); border-radius:24px;
+  box-shadow:0 24px 50px rgba(0,60,130,0.35), inset 0 1px 0 #ffffff;
+}
+.cabinet::before{
+  content:''; position:absolute; left:16px; right:16px; top:3px; height:11px; border-radius:999px; pointer-events:none;
+  background:linear-gradient(180deg, rgba(255,255,255,0.85), rgba(255,255,255,0));
+}
+.screw{
+  background:radial-gradient(circle at 35% 30%, #ffffff 0 18%, #8fdcff 45%, #1c86d6 100%);
+  box-shadow:0 1px 2px rgba(0,50,110,0.5);
+}
+.screen-wrap{
+  border-radius:12px;
+  box-shadow:0 0 0 1px rgba(255,255,255,0.85), 0 4px 14px rgba(0,50,110,0.35);
+}
+
+/* Tastenhinweise als kleine Glas-Pillen */
+.key{
+  font-family:var(--aero-font); color:var(--aero-ink); text-shadow:0 1px 0 rgba(255,255,255,0.8);
+  background:linear-gradient(180deg, rgba(255,255,255,0.8), rgba(255,255,255,0.45));
+  -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
+  border:1px solid var(--aero-rim); border-bottom:1px solid rgba(20,90,160,0.35); border-radius:999px;
+  box-shadow:0 2px 8px rgba(0,70,140,0.18), inset 0 1px 0 #ffffff;
+}
+
+@media (prefers-reduced-motion: reduce){
+  body::before{ animation:none; }
+}

@@ -1,0 +1,7 @@
+services:
+  games:
+    build: .
+    container_name: express-games
+    ports:
+      - "8080:80"
+    restart: unless-stopped
